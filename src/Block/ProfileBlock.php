@@ -40,6 +40,11 @@ final class ProfileBlock implements Block
             $other = Avatar::find($config, $d['partner']);
             $partner = $other ? ['name' => $other->name(), 'url' => Avatar::profileAt(Blocks::siteAddress($args, 'web_profile_url') ?? (string) $grid->address('web-profile'), $other->name())] : null;
         }
+        // Its lists as the engine gives them: shown below, and told to the page of the engine, which says what shows
+        $groups = $published ? $avatar->groups(new \W4OS\Engine\Network\GridInfoCache($grid->environment(), cache: \W4OS\Engine\Data\Cache::for($grid->environment(), $config))) : [];
+        $picks = $published ? $avatar->picks() : [];
+        $classifieds = $published ? $avatar->classifieds() : [];
+        $posts = [];
         $data = [
             'title' => trim($d['firstName'] . ' ' . $d['lastName']),
             'found' => true,
@@ -49,10 +54,10 @@ final class ProfileBlock implements Block
             'age' => (int) ($d['created'] ?? 0) > 0 ? self::age(intdiv(max(0, time() - (int) $d['created']), 86400)) : null,
             // The groups it shows in its profile (ListInProfile): the name, and the grid of one of another grid (never its address),
             // as the grids said their names (what was kept of their grid info, in the store of this grid)
-            'groups' => $published ? array_map(static fn(array $group): array => [
+            'groups' => array_map(static fn(array $group): array => [
                 'name' => (string) ($group['name'] ?? ''),
                 'grid' => ($group['local'] ?? true) ? '' : trim((string) ($group['grid'] ?? '')),
-            ], $avatar->groups(new \W4OS\Engine\Network\GridInfoCache($grid->environment(), cache: \W4OS\Engine\Data\Cache::for($grid->environment(), $config)))) : [],
+            ], $groups),
             'role' => (string) ((Catalog::messages(I18n::current()) + Catalog::MESSAGES)[Catalog::roleKey((string) ($d['role'] ?? ''))] ?? ''),
             // The picture of the real life, the silhouette of a person of the engine when there is none
             'first_picture' => trim((string) ($d['firstImage'] ?? ''), '0-') !== '' ? (string) $d['firstImage'] : WebAssets::PERSON,
@@ -77,15 +82,16 @@ final class ProfileBlock implements Block
         $data['banner'] = self::banner($d, $published);
         if ($published) {
             // What the viewer shows of each (the engine's Avatar::place()): picture, place, teleport link
-            foreach ($avatar->picks() as $pick) {
+            foreach ($picks as $pick) {
                 $data['picks'][] = self::item($pick, $grid, $args);
             }
-            foreach ($avatar->classifieds() as $ad) {
+            foreach ($classifieds as $ad) {
                 $data['classifieds'][] = self::item($ad, $grid, $args);
             }
             // Its stream (w4os-flux), newest first: none when the grid keeps no posts
             try {
-                $data['feed'] = array_map(self::post(...), Posts::for($config)->of((string) $d['uuid']));
+                $posts = Posts::for($config)->of((string) $d['uuid']);
+                $data['feed'] = array_map(self::post(...), $posts);
             } catch (\W4OS\Engine\Exceptions\ChannelUnavailable $e) {
                 // The rest of the profile is there: its stream said unavailable, not empty
                 Blocks::unreachable($e);
@@ -93,18 +99,20 @@ final class ProfileBlock implements Block
             }
         }
 
-        // The sections of the profile as tabs, in the order of the engine, its stream first, the empty ones too: every one in a browser; in a viewer, whose Feed tab
-        // opens this page, the stream, About and the interests, its own windows showing the rest (the engine tells a viewer: the
-        // class a site gives, else the user agent); the stream alone for whoever asks it so (feed_only, as the viewers of SL do)
+        // The sections of the profile as tabs, and the one it opens on: the engine's (Profile::page(), the same page it gives as
+        // data to a site that draws it itself), in its order, its stream first, the empty ones too: every one in a browser; in a
+        // viewer, whose Feed tab opens this page, the stream, About and the interests (the engine tells a viewer: the class a site
+        // gives, else the user agent); the stream alone for whoever asks it so (feed_only, as the viewers of SL do)
         $client = isset($args['client']) ? (string) $args['client'] : \W4OS\Engine\Hypergrid\Destination::client(isset($args['agent']) ? (string) $args['agent'] : null);
-        // The sections are the engine's, as the grid has them (none the grid does not allow: the web address of a profile)
-        $sections = array_column($avatar->form()->sections, 'name');
-        $data['sections'] = array_values(array_intersect($sections, match (true) {
-            \W4OS\Engine\Result::isTrue($args['feed_only'] ?? false) => ['feed'],
-            $client === 'viewer' => ['feed', 'about', 'interests'],
-            default => $sections,
-        }));
-        $data['open'] = self::open($data['sections'], $data);
+        $page = \W4OS\Engine\Models\Profile::page($avatar->form(), $d, [
+            'posts' => static fn(): array => $posts,
+            'picks' => static fn(): array => $picks,
+            'classifieds' => static fn(): array => $classifieds,
+            'groups' => static fn(): array => $groups,
+            'avatar' => static fn(string $uuid): ?string => $partner['name'] ?? null,
+        ], ['client' => $client, 'feedOnly' => \W4OS\Engine\Result::isTrue($args['feed_only'] ?? false)]);
+        $data['sections'] = array_column($page['sections'], 'name');
+        $data['open'] = $page['open'] ?? 'feed';
 
         return $data;
     }
@@ -147,33 +155,6 @@ final class ProfileBlock implements Block
         }
 
         return $banner;
-    }
-
-    /**
-     * The tab a profile opens on: the first of its sections that has something, the first when none has.
-     *
-     * @param list<string> $sections
-     * @param array<string,mixed> $data the profile (data())
-     */
-    public static function open(array $sections, array $data): string
-    {
-        $has = static fn(string ...$keys): bool => array_filter($keys, static fn(string $key): bool => !empty($data[$key])) !== [];
-        foreach ($sections as $section) {
-            $full = match ($section) {
-                'feed' => $has('feed'),
-                'about' => $has('about', 'partner', 'groups'),
-                'web' => $has('web'),
-                'interests' => $has('wants_list', 'wants', 'skills_list', 'skills', 'languages'),
-                'picks', 'classifieds' => $has($section),
-                'real-life' => $has('real_life') || ($data['first_picture'] ?? WebAssets::PERSON) !== WebAssets::PERSON,
-                default => false,
-            };
-            if ($full) {
-                return $section;
-            }
-        }
-
-        return $sections[0] ?? 'feed';
     }
 
     /**

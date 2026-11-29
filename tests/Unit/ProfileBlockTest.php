@@ -146,7 +146,8 @@ describe('The tab a profile opens on', function () {
         expect($open(profile_grid(), 'Ada.Love'))->toBe('about')
             ->and($open(profile_grid(), 'Ada.Love', ['client' => 'viewer']))->toBe('about')
             ->and($open(feed_grid(), 'Ada.Love'))->toBe('feed')
-            ->and(W4OS\Helpers\Block\ProfileBlock::open(['feed', 'about'], ['feed' => [], 'about' => '', 'partner' => null, 'groups' => []]))->toBe('feed')
+            // The rule is the engine's (Profile::page()): the block has no copy of it
+            ->and(method_exists(W4OS\Helpers\Block\ProfileBlock::class, 'open'))->toBeFalse()
             ->and($html)->toContain('data-open="profile-about"');
     });
 });

@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- change (profile): the sections a profile shows and the one it opens on are the engine's (Profile::page()), no rule of its own
 - change (notices): a notice keeps its lines, a command as code on a line of its own (w4os-views Notice)
 
 ### 3.0.0-beta.15
