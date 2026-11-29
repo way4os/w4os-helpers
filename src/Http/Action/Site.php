@@ -39,12 +39,25 @@ final class Site
         'web-profile' => 'profile',
     ];
 
+    /** Whether the last request was for an address the helpers have no route for (declined()). */
+    private static bool $declined = false;
+
     public function __construct(private View $view, private Engine $engine) {}
+
+    /**
+     * Whether the last request asked an address the helpers have no route for: what a site that bundles them answers itself
+     * (Embedded), where they alone answer their 404.
+     */
+    public static function declined(): bool
+    {
+        return self::$declined;
+    }
 
     public function __invoke(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
         // The language of the visitor, as every app of the suite takes it (LanguageChoice): the one a page asks (?lang=fr), the
         // cookie of the suite, the lang cookie of another app (then saved into the cookie of the suite), the browser
+        self::$declined = false;
         $asked = $request->getQueryParams()['lang'] ?? null;
         [$languages, $save] = LanguageChoice::pick(is_string($asked) ? $asked : null, $request->getCookieParams(), $request->getHeaderLine('Accept-Language'), I18n::has(...));
         I18n::use($languages);
@@ -154,6 +167,8 @@ final class Site
 
             return $response->withHeader('Content-Type', 'text/xml; charset=utf-8');
         }
+        // A page that is not theirs: a site that bundles them answers it itself
+        self::$declined = true;
         $response->getBody()->write($text . "\n");
 
         return $response->withStatus(404)->withHeader('Content-Type', 'text/plain; charset=utf-8');
