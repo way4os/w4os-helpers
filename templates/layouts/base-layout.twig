@@ -41,6 +41,7 @@
                         {% for notice in notices %}<p class="notice notice-{{ notice.level }}">{{ notice.html|raw }}</p>{% endfor %}
                     </div>
                 {% endif %}
+                {% if splash_logo %}<img class="logo splash-logo" src="{{ splash_logo }}" alt="">{% endif %}
                 {{ main }}
             </main>
             {% if sidebars %}

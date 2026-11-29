@@ -246,11 +246,16 @@ final class View
             // The blocks the template uses are variables of its name
             $source = $this->loader->getSourceContext($template)->getCode();
             $context = ['grid_name' => $grid->name()];
+            // The blocks of the splash page are the ones the grid chooses (SplashBlocks of [Helpers]); any other page has its own
+            $chosen = $page === 'splash' ? \W4OS\Engine\Provisioning\Web\SitePages::splashBlocks($grid) : null;
             // Each block with the arguments of the request: a category of the guide asked on the page that shows it
             foreach (array_keys(Blocks::BLOCKS) as $name) {
                 $variable = str_replace('-', '_', $name);
-                str_contains($source, "{{ $variable }}") &&
-                    ($context[$variable] = new Markup($this->block($name, $grid, $args), 'UTF-8'));
+                if (!str_contains($source, "{{ $variable }}")) {
+                    continue;
+                }
+                $shown = $chosen === null || !isset(\W4OS\Engine\Provisioning\Web\SitePages::SPLASH_BLOCKS[str_replace('_', '-', $name)]) || in_array(str_replace('_', '-', $name), $chosen, true);
+                $context[$variable] = new Markup($shown ? $this->block($name, $grid, $args) : '', 'UTF-8');
             }
             // The blocks of the home page, in the order Helpers.ini gives (HomeBlocks)
             $page === 'home' && ($context['blocks'] = array_map(
@@ -280,15 +285,18 @@ final class View
 
         // What the grid is and says (its info, its status, its message of the day): none on a host without the database of a grid
         $sidebars = (!$viewer || $page === 'splash') && $grid->hasDatabase();
+        // On the splash page, each of them when the grid chooses it (SplashBlocks of [Helpers]): all of them by default
+        $chosen = $page === 'splash' ? \W4OS\Engine\Provisioning\Web\SitePages::splashBlocks($grid) : null;
+        $on = static fn(string $block): bool => $chosen === null || in_array($block, $chosen, true);
         $html = $this->twig->render('layouts/base-layout.twig', [
             'grid_name' => $grid->name(),
             'viewer' => $viewer,
             'slug' => $page,
             'main' => new Markup($main, 'UTF-8'),
             'sidebars' => $sidebars,
-            'grid_info' => new Markup($sidebars ? $this->block('grid-info', $grid) : '', 'UTF-8'),
-            'grid_status' => new Markup($sidebars ? $this->block('grid-status', $grid) : '', 'UTF-8'),
-            'motd' => new Markup($sidebars ? $this->block('motd', $grid) : '', 'UTF-8'),
+            'grid_info' => new Markup($sidebars && $on('grid-info') ? $this->block('grid-info', $grid) : '', 'UTF-8'),
+            'grid_status' => new Markup($sidebars && $on('grid-status') ? $this->block('grid-status', $grid) : '', 'UTF-8'),
+            'motd' => new Markup($sidebars && $on('motd') ? $this->block('motd', $grid) : '', 'UTF-8'),
             'news' => '',
             'menu' => $this->menu($grid, $prefix),
             'labels' => self::labels(),
@@ -298,6 +306,8 @@ final class View
                 $this->files,
             ),
             'logo_url' => $logo,
+            // The logo of the grid on its splash page, where a viewer shows no top bar: when the grid chooses it
+            'splash_logo' => $page === 'splash' && $viewer && $on('logo') ? $logo : null,
             // The brand of the site (IconURL, AccentColor, Font, FontURL of [Helpers]): what is not said keeps the look of the helpers
             'brand' => $grid->brand(),
             // Last: what the blocks of the page said is in; each with its lines, a command as code (the views)

@@ -101,7 +101,7 @@ test('the assets are served, the theme first, and only known types', function ()
 
 test('every page the site serves is in the OpenAPI document of the engine', function () {
     $paths = array_keys(W4OS\Engine\Api\Contract::document()['paths']);
-    $served = ['/search', '/welcome', '/guide', '/profile/{name}', '/health', '/directory_info', '/grid_status', '/grid_status.rss', '/get_grid_info', '/blocks/{name}', '/assets/{file}'];
+    $served = ['/search', '/splash', '/guide', '/profile/{name}', '/health', '/directory_info', '/grid_status', '/grid_status.rss', '/get_grid_info', '/blocks/{name}', '/assets/{file}'];
 
     expect(array_values(array_diff($served, $paths)))->toBe([]);
 });
@@ -159,4 +159,37 @@ test('a 500 is its code and its label, then the file the helpers cannot read and
     expect($said->getStatusCode())->toBe(500)
         ->and($body)->toContain('500 Internal Server Error', $file, \W4OS\Engine\Health\Health::account())
         ->and($hidden)->toContain('500 Internal Server Error')->not->toContain('a secret of the code');
+});
+
+test('the splash page is served at /splash, and at /welcome as before for a grid that gives it no address', function () {
+    $app = helpers_app();
+
+    expect(helpers_get($app, '/splash')->getStatusCode())->toBe(200)
+        ->and(helpers_get($app, '/welcome')->getStatusCode())->toBe(200)
+        ->and((string) helpers_get($app, '/splash')->getBody())->toContain('page-splash');
+});
+
+test('the splash page shows the blocks the grid chooses: all of them by default, the logo in a viewer, none of the ones it leaves out', function () {
+    $directory = sys_get_temp_dir() . '/helpers-splash-' . bin2hex(random_bytes(4));
+    mkdir($directory);
+    $view = new W4OS\Helpers\View\View(dirname(__DIR__, 2) . '/templates');
+    $page = static function (string $ini, string $agent = 'Mozilla/5.0 SecondLife/7.1.9 (Firestorm)') use ($directory, $view): string {
+        file_put_contents("$directory/Helpers.ini", $ini);
+
+        return $view->page('splash', Grid::at(helpers_environment(), $directory), $agent);
+    };
+
+    try {
+        $all = $page("[Helpers]\n    LogoURL = \"https://example.org/logo.png\"\n");
+        $some = $page("[Helpers]\n    LogoURL = \"https://example.org/logo.png\"\n    SplashBlocks = \"grid-info\"\n");
+        $browser = $page("[Helpers]\n    LogoURL = \"https://example.org/logo.png\"\n", 'Mozilla/5.0 Chrome/131');
+    } finally {
+        @unlink("$directory/Helpers.ini");
+        @rmdir($directory);
+    }
+
+    expect($all)->toContain('class="logo splash-logo" src="https://example.org/logo.png"')
+        ->and($some)->not->toContain('splash-logo')
+        // A browser has the logo in its top bar already
+        ->and($browser)->not->toContain('splash-logo')->toContain('class="logo" src="https://example.org/logo.png"');
 });

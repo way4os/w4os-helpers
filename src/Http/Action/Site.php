@@ -42,6 +42,9 @@ final class Site
     /** Whether the last request was for an address the helpers have no route for (declined()). */
     private static bool $declined = false;
 
+    /** The default path a page had before, still served for a grid that gives the page no address: the splash page at /welcome. */
+    private const FORMER = ['welcome' => '/welcome'];
+
     public function __construct(private View $view, private Engine $engine) {}
 
     /**
@@ -212,6 +215,10 @@ final class Site
                 ? \W4OS\Engine\Provisioning\Web\Services::PAGES[self::DEFAULTS[$service]]
                 : null;
             if ($address !== null && $address !== '/' && self::matches($path, $address, $page)) {
+                return $page;
+            }
+            // Its default path of before, for a grid that gives it no address
+            if (isset(self::FORMER[$service]) && trim((string) $grid->address($service)) === '' && self::matches($path, self::FORMER[$service], $page)) {
                 return $page;
             }
         }

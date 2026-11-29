@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- change (splash): the splash page is served at /splash by default; /welcome still answers for a grid that gives it no address
+- new (splash): the splash page shows the blocks the grid chooses (SplashBlocks of [Helpers]), its logo in a viewer
 - new (site): inside a site, the helpers answer only what they have a route for and decline the rest (Embedded)
 - change (profile): the sections a profile shows and the one it opens on are the engine's (Profile::page()), no rule of its own
 - change (notices): a notice keeps its lines, a command as code on a line of its own (w4os-views Notice)
