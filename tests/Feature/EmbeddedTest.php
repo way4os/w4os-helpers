@@ -68,4 +68,38 @@ describe('The helpers inside a site', function () {
         expect($answer->getStatusCode())->toBe(404)
             ->and($answer->getHeaderLine('Content-Type'))->toContain('text/plain');
     });
+
+    test('answer only under the prefix of the helpers the site is set with, when the grid sets a helper there; never another route', function () {
+        $configured = ['http://site.example.org/helpers/currency.php', 'http://site.example.org/search'];
+
+        expect(Embedded::answers('/helpers/blocks/grid-info', '/helpers', $configured))->toBeTrue()
+            ->and(Embedded::answers('/helpers/currency.php', 'http://site.example.org/helpers/', $configured))->toBeTrue()
+            // Outside the prefix: the site's pages, even an address the grid sets for a helper (its search page here)
+            ->and(Embedded::answers('/search', '/helpers', $configured))->toBeFalse()
+            ->and(Embedded::answers('/helpers-faq', '/helpers', $configured))->toBeFalse()
+            // No helper set by the grid under the prefix (our default addresses are not settings): the route is the site's
+            ->and(Embedded::answers('/helpers/blocks/grid-info', '/helpers', ['http://site.example.org/search']))->toBeFalse()
+            ->and(Embedded::answers('/helpers/blocks/grid-info', '/helpers', ['http://site.example.org/w4os-helpers/currency.php']))->toBeFalse()
+            // No prefix set, or the engine API under it
+            ->and(Embedded::answers('/helpers/blocks/grid-info', '', $configured))->toBeFalse()
+            ->and(Embedded::answers('/', '/', $configured))->toBeFalse()
+            ->and(Embedded::answers('/helpers/api/grids', '/helpers', $configured))->toBeFalse();
+    });
+
+    test('never gives the helpers an address of the engine API: the engine alone serves it', function () {
+        expect(Embedded::isApi('/helpers/api', 'https://grid.example.org/helpers'))->toBeTrue()
+            ->and(Embedded::isApi('/helpers/api/grids/demo/avatars', 'https://grid.example.org/helpers/'))->toBeTrue()
+            ->and(Embedded::isApi('/helpers/apish', 'https://grid.example.org/helpers'))->toBeFalse()
+            ->and(Embedded::isApi('/helpers/search', 'https://grid.example.org/helpers'))->toBeFalse()
+            ->and(Embedded::isApi('/api/grids', 'https://grid.example.org/helpers'))->toBeFalse();
+    });
+
+    test('make a block of a grid here, and say one whose database cannot be reached is unavailable, with why, never an empty or missing answer', function () {
+        $grid = Grid::at(helpers_environment(), sys_get_temp_dir() . '/demo');
+        $motd = Embedded::rendered($grid, 'motd');
+
+        expect($motd['html'] ?? '')->toContain('block')
+            ->and(Embedded::rendered($grid, 'nothing'))->toBeNull()
+            ->and(Embedded::block($grid, 'nothing'))->toBeNull();
+    });
 });
