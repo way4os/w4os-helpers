@@ -93,6 +93,29 @@ describe('the helpers serve only under their base', function () {
             ->and(base_get($app, '/profile/Nobody.Here')->getStatusCode())->toBe(404);
     });
 
+    test('what the config says, never what the running grid answers (a config changed since Robust started)', function () {
+        $dir = sys_get_temp_dir() . '/helpers-config-' . bin2hex(random_bytes(4));
+        mkdir($dir, 0o755, true);
+        file_put_contents("$dir/Robust.ini", "[Const]\nWebURL = \"https://example.com\"\n[GridInfoService]\ngridname = \"Example\"\ngridnick = \"example\"\neconomy = \"https://example.com/helpers/\"\nsearch = \"https://example.com/helpers/search\"\n[LoginService]\nDestinationGuide = \"https://example.com/helpers/guide\"\n");
+        // A cache of its own: what the running grid says is kept there, for this grid alone
+        $layout = W4OS\Engine\Config\Layout::load();
+        $environment = W4OS\Engine\Runtime\Environment::system(new W4OS\Engine\Config\Layout(['CacheRoot' => "$dir/cache"] + $layout->all(), $layout->file(), $layout->profile(), $layout->grids()));
+        $grid = Grid::at($environment, $dir);
+        // The running Robust still says the addresses of before: another search, on another host
+        (new W4OS\Engine\Network\GridInfoCache($environment))->save((new ReflectionMethod($grid, 'infoAddress'))->invoke($grid), ['gridname' => 'Example', 'search' => 'https://2do.example.org/charm/search', 'economy' => 'https://example.com/helpers/']);
+        $grid = Grid::at($environment, $dir);
+        $app = App::create(static fn(string $nick) => $grid);
+        $page = (string) base_get($app, '/helpers/search/events/')->getBody();
+
+        expect($grid->gridInfoIsLive())->toBeTrue()
+            ->and($grid->searchUrl())->toBe('https://example.com/helpers/search')
+            ->and(base_get($app, '/helpers/search')->getStatusCode())->toBe(200)
+            ->and(base_get($app, '/helpers/guide')->getStatusCode())->toBe(200)
+            // Its search on its own page: its address whole, never a path cut from another host's
+            ->and($page)->toContain('action="https://example.com/helpers/search/events/"')
+            ->not->toContain('/charm/search');
+    });
+
     test('a profile on the site: the address it would have under the helpers is nobody\'s', function () {
         $app = base_app('/helpers', ['web_profile_url' => 'https://example.com/profile/[AGENT_NAME]']);
 

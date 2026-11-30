@@ -2,6 +2,9 @@
 
 ### Unreleased
 
+- fix (search): its address whole (the site's or the helpers' page), else the page it is on, never a path of another
+- fix (pages): the guide of the menu at the address the grid gives, whole
+- new (search): the name of the page of its results given by the site (page_parameter), for a CMS that keeps page
 - new (search): the address of a site says where the topic goes ({topic}), its query kept on every link and in the form
 - update (pages): the style of what w4os-views draws on every page, for its client; a profile styled by it
 - fix (pages): the teleport links' style and script on every page of the helpers, whatever it shows

@@ -83,6 +83,16 @@ describe('The links of a search a site shows', function () {
             ->and(Blocks::data('search', people_grid(), ['topic' => 'people', 'level' => 'h1', 'search_url' => '/fr/search'])['hidden'])->toBe([]);
     });
 
+    test('page under the name the site gives (page_parameter: a CMS that keeps page for its own), never a name of the search', function () {
+        $data = Blocks::data('search', people_grid(), ['q' => 'la', 'topic' => 'people', 'level' => 'h1', 'page_parameter' => 'results', 'results' => '2']);
+        $wrong = Blocks::data('search', people_grid(), ['q' => 'la', 'topic' => 'people', 'level' => 'h1', 'page_parameter' => 'q']);
+
+        expect($data['list']->list->paging)->toBe('results')
+            ->and($data['list']->list->page)->toBe(2)
+            ->and($data['list']->list->query)->toMatchArray(['results' => 2])->not->toHaveKey('page')
+            ->and($wrong['list']->list->paging)->toBe('page');
+    });
+
     test('keep the page of the site on the days of the events, before and after', function () {
         $data = Blocks::data('search', people_grid(), ['topic' => 'events', 'level' => 'h1', 'when' => 'day', 'go' => 1, 'search_url' => '/?page_id=12&topic={topic}']);
         $when = array_values(array_filter($data['fields'], fn(array $field): bool => $field['type'] === 'when'))[0];
@@ -93,7 +103,8 @@ describe('The links of a search a site shows', function () {
     test('are the grid\'s without an address of the site, or with one that is not a page', function () {
         $data = Blocks::data('search', people_grid(), ['q' => 'la', 'topic' => 'people', 'level' => 'h1', 'search_url' => 'javascript:alert(1)', 'web_profile_url' => 'javascript:[AGENT_NAME]']);
 
-        expect($data['action'])->toBe('/search/people/')
+        // The page the block is on, the topic in its query: never a path cut from another address
+        expect($data['action'])->toBe('?topic=people')
             ->and($data['results'][0]['profilePage'])->toBe('https://demo.example.org/profile/Ada.Lovelace?tab=web');
     });
 });
@@ -242,7 +253,7 @@ describe('The search of groups', function () {
         $html = (new W4OS\Helpers\View\View(dirname(__DIR__, 2) . '/templates'))->block('search', $grid, ['q' => 'lace', 'topic' => 'groups', 'level' => 'h1', 'id' => 'g1', 'lang' => 'en']);
 
         expect($list['selected']['id'] ?? null)->toBe($list['results'][0]['id'])
-            ->and($list['list']->select['g1'])->toBe(['q' => 'lace', 'rating' => ['general', 'moderate'], 'go' => 1, 'sort' => '-members', 'id' => 'g1'])
+            ->and($list['list']->select['g1'])->toBe(['topic' => 'groups', 'q' => 'lace', 'rating' => ['general', 'moderate'], 'go' => 1, 'sort' => '-members', 'id' => 'g1'])
             ->and($list['results'][0])->not->toHaveKey('roster')
             ->and($list['list']->list->columns[1]->next)->toBe('members')
             ->and($html)->toContain('w4os-list', 'aria-controls="search-detail" aria-current="true"', '<section id="search-detail"', 'We knit', 'Lovers of lace')

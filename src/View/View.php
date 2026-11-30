@@ -392,7 +392,8 @@ final class View
     /** @return list<array{slug:string,label:string,url:string}> the pages of the menu, at the address the grid gives them */
     private function menu(Grid $grid, string $prefix): array
     {
-        $guide = (string) parse_url((string) $grid->address('guide'), PHP_URL_PATH);
+        // The guide at the address the grid gives it, whole (it may be the site's, on another host)
+        $guide = (string) $grid->address('guide');
         $items = [
             ['home', I18n::text('Home'), $prefix . '/'],
             ['destination_guide', I18n::text('Guide'), $guide !== '' ? $guide : $prefix . '/guide'],

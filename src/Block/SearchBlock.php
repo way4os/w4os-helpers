@@ -48,7 +48,8 @@ final class SearchBlock implements Block
 
     /**
      * What a search asks, in the address of its page: a site gives each of them to the block (rating is a list); `topic` too where
-     * its address says where the topic goes (`{topic}` in its query, address()).
+     * its address says where the topic goes (`{topic}` in its query, address()). Its page is `page`, else the name the site gives
+     * it (`page_parameter`: a CMS that keeps page for its own), read and written under that name.
      */
     public const PARAMETERS = ['q', 'category', 'rating', 'type', 'price', 'area', 'when', 'day', 'date', 'go', 'sort', 'page', 'id', 'topic'];
 
@@ -91,9 +92,10 @@ final class SearchBlock implements Block
         $embedded = !isset($args['level']) && !isset($args['topic']) && !$asked['sent'];
         $config = $grid->config();
         [$ready, $note] = self::ready($topic, $asked, $texts);
-        $page = max(1, (int) ($args['page'] ?? 1));
+        $paging = self::paging($args);
+        $page = max(1, (int) ($args[$paging] ?? 1));
         // The search kept on every link of its list (its sorts, its pages, the results it selects)
-        $query = $kept + self::query($asked) + array_filter(['sort' => (string) ($args['sort'] ?? ''), 'page' => $page > 1 ? $page : null, 'id' => (string) ($args['id'] ?? '')]);
+        $query = $kept + self::query($asked) + array_filter(['sort' => (string) ($args['sort'] ?? ''), $paging => $page > 1 ? $page : null, 'id' => (string) ($args['id'] ?? '')]);
         $type = self::MODELS[$topic]::type();
         $list = self::contract()->listOf($type) ?? [];
         $view = null;
@@ -108,7 +110,7 @@ final class SearchBlock implements Block
                     'perPage' => self::LIMIT,
                 ], $grid);
                 $rows = array_map(fn($model): array => self::row($model, $args, $texts), $found->items());
-                $list = ListView::of($list, $rows, ['total' => $found->total(), 'page' => $page, 'perPage' => self::LIMIT], $query);
+                $list = ListView::of($list, $rows, ['total' => $found->total(), 'page' => $page, 'perPage' => self::LIMIT], $query, paging: $paging);
                 // The result asked, shown beside the list: read again by its id, with all its page shows (the members of a group); the
                 // first one when none is, as the search of the viewers shows it from the start
                 $id = (string) ($args['id'] ?? '');
@@ -338,12 +340,23 @@ final class SearchBlock implements Block
         return [$url, array_map('strval', array_filter($kept, 'is_scalar'))];
     }
 
-    /** The page of the search: the one of the site that shows it (its language), else the one of the grid. */
+    /** The name of the page of the results in the query: the one the site gives (page_parameter), else page; never a name of the search. */
+    private static function paging(array $args): string
+    {
+        $name = (string) ($args['page_parameter'] ?? '');
+
+        return preg_match('/^[a-z_][a-z0-9_]*$/i', $name) === 1 && ($name === 'page' || !in_array($name, self::PARAMETERS, true)) ? $name : 'page';
+    }
+
+    /**
+     * The page of the search: the one the site or the helpers give it (search_url, whole, in its language), else the page the block
+     * is on, the topic in its query. Never a path cut from another address (the grid's search may be another service, elsewhere).
+     */
     private static function page(Grid $grid, array $args = []): string
     {
         $site = Blocks::siteAddress($args, 'search_url');
 
-        return $site !== null ? rtrim($site, '/') : (rtrim((string) parse_url((string) $grid->searchUrl(), PHP_URL_PATH), '/') ?: '/search');
+        return $site !== null ? rtrim($site, '/') : '?topic={topic}';
     }
 
     /** The columns a kind of search sorts on, as the viewers do (its list): its column in the query; the first is the default. */

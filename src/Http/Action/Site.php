@@ -135,9 +135,10 @@ final class Site
                 return $response->withHeader('Content-Type', $format === 'rss' ? 'application/rss+xml; charset=utf-8' : 'application/feed+json; charset=utf-8');
             }
         }
-        // The topic of the search is in the path: /search/places/
-        if ($page === 'search' && preg_match('#/([a-z]+)$#', $path, $m) === 1) {
-            $query['topic'] ??= $m[1];
+        // The topic of the search is in the path: /search/places/; its address the one of this page, whole
+        if ($page === 'search') {
+            preg_match('#/([a-z]+)$#', $path, $m) === 1 && ($query['topic'] ??= $m[1]);
+            ($own = $this->searchPage($grid)) === null || ($query['search_url'] ??= $own);
         }
         $html = $this->view->page($page, $grid, $request->getHeaderLine('User-Agent'), $query);
         $response->getBody()->write($html);
@@ -224,6 +225,14 @@ final class Site
         }
 
         return null;
+    }
+
+    /** The address of the search page of the helpers, whole: the one the grid gives under their base, else their default one. */
+    private function searchPage(Grid $grid): ?string
+    {
+        $path = $this->local($grid, 'search') ?? (trim((string) $grid->address('search')) === '' ? \W4OS\Engine\Provisioning\Web\Services::PAGES[self::DEFAULTS['search']] : null);
+
+        return $path === null || ($base = (string) $grid->helpersUrl()) === '' ? null : rtrim($base, '/') . '/' . ltrim($path, '/');
     }
 
     /** The path of the address of a page under the base of the helpers (without the base), null when the grid puts it elsewhere. */
