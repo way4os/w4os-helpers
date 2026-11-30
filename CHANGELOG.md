@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- new (guide): the block without the hypergrid destinations (include_hypergrid off)
 - fix (search): its address whole (the site's or the helpers' page), else the page it is on, never a path of another
 - fix (pages): the guide of the menu at the address the grid gives, whole
 - new (search): the name of the page of its results given by the site (page_parameter), for a CMS that keeps page
