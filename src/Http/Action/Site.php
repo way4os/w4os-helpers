@@ -30,20 +30,8 @@ final class Site
         'web-profile' => 'profile',
     ];
 
-    /** The default path of a page under the base (Services::PAGES), where it is served when the grid gives it no address. */
-    private const DEFAULTS = [
-        'search' => 'search',
-        'welcome' => 'welcome',
-        'guide' => 'guide',
-        'grid-status' => 'grid_status',
-        'web-profile' => 'profile',
-    ];
-
     /** Whether the last request was for an address the helpers have no route for (declined()). */
     private static bool $declined = false;
-
-    /** The default path a page had before, still served for a grid that gives the page no address: the splash page at /welcome. */
-    private const FORMER = ['welcome' => '/welcome'];
 
     public function __construct(private View $view, private Engine $engine) {}
 
@@ -210,16 +198,9 @@ final class Site
             return 'directory_info';
         }
         foreach (self::PAGES as $service => $page) {
-            // Its address under the base, else its default path when the grid gives it none (the menu links it there)
+            // Its address under the base; none when the grid gives it none (nothing written: the service is inactive)
             $address = $this->local($grid, $service);
-            $address ??= isset(self::DEFAULTS[$service]) && trim((string) $grid->address($service)) === ''
-                ? \W4OS\Engine\Provisioning\Web\Services::PAGES[self::DEFAULTS[$service]]
-                : null;
             if ($address !== null && $address !== '/' && self::matches($path, $address, $page)) {
-                return $page;
-            }
-            // Its default path of before, for a grid that gives it no address
-            if (isset(self::FORMER[$service]) && trim((string) $grid->address($service)) === '' && self::matches($path, self::FORMER[$service], $page)) {
                 return $page;
             }
         }
@@ -227,10 +208,10 @@ final class Site
         return null;
     }
 
-    /** The address of the search page of the helpers, whole: the one the grid gives under their base, else their default one. */
+    /** The address of the search page of the helpers, whole: the one the grid gives under their base; none when it gives none. */
     private function searchPage(Grid $grid): ?string
     {
-        $path = $this->local($grid, 'search') ?? (trim((string) $grid->address('search')) === '' ? \W4OS\Engine\Provisioning\Web\Services::PAGES[self::DEFAULTS['search']] : null);
+        $path = $this->local($grid, 'search');
 
         return $path === null || ($base = (string) $grid->helpersUrl()) === '' ? null : rtrim($base, '/') . '/' . ltrim($path, '/');
     }

@@ -248,18 +248,25 @@ describe('a service the grid does not provide here', function () {
             ->and($page('en'))->toContain('<html lang="en">');
     });
 
-    test('a page the grid gives no address of is served at its default path under the base, where the menu links it', function () {
+    test('a page is served at the address the grid gives it under the base, none when it gives none (the service inactive)', function () {
         $dir = sys_get_temp_dir() . '/helpers-default-pages-' . bin2hex(random_bytes(4));
         mkdir($dir, 0o755, true);
         file_put_contents("$dir/Robust.ini", "[Const]\nWebURL = \"https://example.com\"\n[GridInfoService]\ngridname = \"Example\"\ngridnick = \"example\"\neconomy = \"https://example.com/charm/\"\n");
         file_put_contents("$dir/Helpers.ini", "[Helpers]\nHelpersURL = \"https://example.com/charm\"\nGuideSource = \"destinations.txt\"\n");
         file_put_contents("$dir/destinations.txt", "Visit\nFar beach|far.example.net:8002:Far\nShop\nFar mall|far.example.net:8002:Mall\n");
+        $inactive = App::create(static fn(string $nick) => Grid::at(helpers_environment(), $dir));
+        $none = base_get($inactive, '/charm/guide')->getStatusCode();
+        // Nor linked by the menu
+        $menu = (string) base_get($inactive, '/charm/')->getBody();
+        file_put_contents("$dir/Robust.ini", "[LoginService]\nDestinationGuide = \"https://example.com/charm/guide\"\n", FILE_APPEND);
         $grid = Grid::at(helpers_environment(), $dir);
         $app = App::create(static fn(string $nick) => $grid);
         $back = 'Back to categories';
 
         $guide = base_get($app, '/charm/guide');
-        expect($guide->getStatusCode())->toBe(200)
+        expect($none)->toBe(404)
+            ->and($menu)->not->toContain('/charm/guide')
+            ->and($guide->getStatusCode())->toBe(200)
             ->and((string) $guide->getBody())->toContain('Visit', 'Shop', '?category=Visit')
             // A category, from the guide and from the home page that shows it: its destinations
             ->and((string) base_get($app, '/charm/guide?category=Visit')->getBody())->toContain($back)
@@ -270,7 +277,7 @@ describe('a service the grid does not provide here', function () {
     test('the home page shows the blocks Helpers.ini gives, in its order: the search first by default', function () {
         $dir = sys_get_temp_dir() . '/helpers-home-' . bin2hex(random_bytes(4));
         mkdir($dir, 0o755, true);
-        file_put_contents("$dir/Robust.ini", "[Const]\nWebURL = \"https://example.com\"\n[GridInfoService]\ngridname = \"Example\"\ngridnick = \"example\"\neconomy = \"https://example.com/charm/\"\n");
+        file_put_contents("$dir/Robust.ini", "[Const]\nWebURL = \"https://example.com\"\n[GridInfoService]\ngridname = \"Example\"\ngridnick = \"example\"\neconomy = \"https://example.com/charm/\"\n[LoginService]\nDestinationGuide = \"https://example.com/charm/guide\"\n");
         file_put_contents("$dir/destinations.txt", "Visit\nFar beach|far.example.net:8002:Far\n");
         $home = static function (string $helpers) use ($dir): string {
             file_put_contents("$dir/Helpers.ini", "[Helpers]\nHelpersURL = \"https://example.com/charm\"\nGuideSource = \"destinations.txt\"\n$helpers");

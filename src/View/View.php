@@ -394,9 +394,10 @@ final class View
     {
         // The guide at the address the grid gives it, whole (it may be the site's, on another host)
         $guide = (string) $grid->address('guide');
+        // None given: no guide (nothing written, the service is inactive)
         $items = [
             ['home', I18n::text('Home'), $prefix . '/'],
-            ['destination_guide', I18n::text('Guide'), $guide !== '' ? $guide : $prefix . '/guide'],
+            ...($guide !== '' ? [['destination_guide', I18n::text('Guide'), $guide]] : []),
             ['directory_info', I18n::text('Directory'), $prefix . '/directory_info'],
         ];
 

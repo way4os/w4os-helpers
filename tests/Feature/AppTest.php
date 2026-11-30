@@ -161,12 +161,11 @@ test('a 500 is its code and its label, then the file the helpers cannot read and
         ->and($hidden)->toContain('500 Internal Server Error')->not->toContain('a secret of the code');
 });
 
-test('the splash page is served at /splash, and at /welcome as before for a grid that gives it no address', function () {
+test('the splash page of a grid that gives it no address is not served: nothing written, the service is inactive', function () {
     $app = helpers_app();
 
-    expect(helpers_get($app, '/splash')->getStatusCode())->toBe(200)
-        ->and(helpers_get($app, '/welcome')->getStatusCode())->toBe(200)
-        ->and((string) helpers_get($app, '/splash')->getBody())->toContain('page-splash');
+    expect(helpers_get($app, '/splash')->getStatusCode())->toBe(404)
+        ->and(helpers_get($app, '/welcome')->getStatusCode())->toBe(404);
 });
 
 test('the splash page shows the blocks the grid chooses: all of them by default, the logo in a viewer, none of the ones it leaves out', function () {

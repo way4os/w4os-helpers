@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- change (pages): a page the grid gives no address of is served nowhere, its menu entry left out (the service inactive)
 - new (guide): the block without the hypergrid destinations (include_hypergrid off)
 - fix (search): its address whole (the site's or the helpers' page), else the page it is on, never a path of another
 - fix (pages): the guide of the menu at the address the grid gives, whole
