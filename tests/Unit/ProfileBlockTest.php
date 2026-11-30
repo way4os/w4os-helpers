@@ -93,7 +93,7 @@ describe('The block of a profile', function () {
     test('lists its groups one under the other, a few rows then a scroll, the grid of a group of another grid beside it, muted', function () {
         $code = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Block/ProfileBlock.php');
         $twig = (string) file_get_contents(dirname(__DIR__, 2) . '/templates/components/profile-block.twig');
-        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/assets/css/profile.css');
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/vendor/way4os/w4os-views/assets/css/views.css');
 
         expect($code)->toContain("'grid' => (\$group['local'] ?? true) ? '' : trim((string) (\$group['grid'] ?? '')),", '$avatar->groups(new \\W4OS\\Engine\\Network\\GridInfoCache($grid->environment()')
             ->and($twig)->toContain('<ul class="profile-group-list">{% for group in groups %}<li>{{ group.name }}{% if group.grid %} <small class="profile-group-grid">{{ group.grid }}</small>{% endif %}</li>{% endfor %}</ul>')

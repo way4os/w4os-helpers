@@ -496,6 +496,9 @@ describe('the teleport links of the blocks, for where they are shown (Destinatio
             ->and($page)->toContain('/assets/views/css/tp-link.css', '/assets/views/js/tp-link.js')
             // On every page, whatever it shows: a teleport link can be anywhere (the menu, a text)
             ->and($view->page('nothing-here', $grid, 'Mozilla/5.0 Chrome/131'))->toContain('/assets/views/css/tp-link.css', '/assets/views/js/tp-link.js')
+            // With the style of what the views draw, common then the client's alone
+            ->and($page)->toContain('/assets/views/css/views.css', '/assets/views/css/views.web.css')->not->toContain('views.viewer.css')
+            ->and($view->page('nothing-here', $grid, 'Mozilla/5.0 SecondLife/7.1.9 (Firestorm)'))->toContain('/assets/views/css/views.css', '/assets/views/css/views.viewer.css')->not->toContain('views.web.css')
             ->and($view->asset($grid, 'views/js/tp-link.js'))->toEndWith('/assets/js/tp-link.js')
             ->and($view->asset($grid, 'views/../composer.json'))->toBeNull();
     });

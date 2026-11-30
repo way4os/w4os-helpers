@@ -12,6 +12,7 @@ use W4OS\Engine\Models\Grid;
 use Twig\Environment as Twig;
 use Twig\Loader\FilesystemLoader;
 use Twig\Markup;
+use W4OS\Views\Assets;
 use W4OS\Views\ItemView;
 use W4OS\Views\ListDetailView;
 use W4OS\Views\ListHtml;
@@ -30,11 +31,14 @@ final class View
     /** @var array{css:list<string>,js:list<string>} the files the blocks shown need, for the head of the layout */
     private array $files = ['css' => [], 'js' => []];
 
-    /** The files of a page: the teleport links' style and script of w4os-views first, always, then the ones its blocks need. */
-    private function pageFiles(): array
+    /**
+     * The files of a page for its client: the ones of w4os-views first, always (the teleport links', the style of what the views draw,
+     * Assets::page()), then the ones its blocks need.
+     */
+    private function pageFiles(string $client): array
     {
         $files = $this->files;
-        foreach (TeleportLink::ASSETS as $kind => $own) {
+        foreach (Assets::page($client) as $kind => $own) {
             $files[$kind] = array_values(array_unique([...array_map(static fn(string $file): string => self::VIEWS . $file, $own), ...($files[$kind] ?? [])]));
         }
 
@@ -316,7 +320,7 @@ final class View
             // The teleport links' style and script on every page, whatever it shows: a link can be anywhere (a block, the menu, a text)
             'assets' => array_map(
                 fn(array $files): array => array_map(fn(string $file): string => "$prefix/assets/$file", $files),
-                $this->pageFiles(),
+                $this->pageFiles($viewer ? 'viewer' : 'browser'),
             ),
             'logo_url' => $logo,
             // The logo of the grid on its splash page, where a viewer shows no top bar: when the grid chooses it
