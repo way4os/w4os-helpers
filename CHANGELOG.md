@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- fix (pages): the teleport links' style and script on every page of the helpers, whatever it shows
 - new (site): what a site asks of the helpers it bundles: whether an address is theirs, a block made here (Embedded::serves(), answers(), block(), rendered())
 - change (splash): the splash page is served at /splash by default; /welcome still answers for a grid that gives it no address
 - new (splash): the splash page shows the blocks the grid chooses (SplashBlocks of [Helpers]), its logo in a viewer

@@ -494,6 +494,8 @@ describe('the teleport links of the blocks, for where they are shown (Destinatio
             ->and($guide)->toContain('<div class="item"><span class="w4os-tp"')
             // On the pages of the helpers, the style and the script of w4os-views, served from its package
             ->and($page)->toContain('/assets/views/css/tp-link.css', '/assets/views/js/tp-link.js')
+            // On every page, whatever it shows: a teleport link can be anywhere (the menu, a text)
+            ->and($view->page('nothing-here', $grid, 'Mozilla/5.0 Chrome/131'))->toContain('/assets/views/css/tp-link.css', '/assets/views/js/tp-link.js')
             ->and($view->asset($grid, 'views/js/tp-link.js'))->toEndWith('/assets/js/tp-link.js')
             ->and($view->asset($grid, 'views/../composer.json'))->toBeNull();
     });

@@ -30,6 +30,17 @@ final class View
     /** @var array{css:list<string>,js:list<string>} the files the blocks shown need, for the head of the layout */
     private array $files = ['css' => [], 'js' => []];
 
+    /** The files of a page: the teleport links' style and script of w4os-views first, always, then the ones its blocks need. */
+    private function pageFiles(): array
+    {
+        $files = $this->files;
+        foreach (TeleportLink::ASSETS as $kind => $own) {
+            $files[$kind] = array_values(array_unique([...array_map(static fn(string $file): string => self::VIEWS . $file, $own), ...($files[$kind] ?? [])]));
+        }
+
+        return $files;
+    }
+
     /** The prefix of the files of w4os-views among the assets the helpers serve (`views/js/tp-link.js`). */
     public const VIEWS = 'views/';
 
@@ -172,8 +183,9 @@ final class View
         // Its name on its root (data-helpers-block), for a site, and the health, to find it in a page
         // A block with nothing to show shows nothing, its title neither
         $html = $data === null || $data === [] ? '' : $this->twig->render("components/$name-block.twig", $data + ['labels' => self::labels(), 'assets' => $assets, 'helpers_block' => $name]);
-        // Its teleport links and its lists need the style and the script of w4os-views on the pages of the helpers (a site loads its own)
-        foreach (['data-w4os-tp' => TeleportLink::ASSETS, 'data-w4os-list-detail' => ListDetailView::ASSETS + TeleportLink::ASSETS] as $mark => $assets) {
+        // Its lists need the style and the script of w4os-views on the pages of the helpers (a site loads its own); the teleport
+        // links' are on every page (page())
+        foreach (['data-w4os-list-detail' => ListDetailView::ASSETS] as $mark => $assets) {
             if (str_contains($html, $mark)) {
                 foreach ($assets as $kind => $files) {
                     $this->files[$kind] = array_values(array_unique([...$this->files[$kind], ...array_map(static fn(string $file): string => self::VIEWS . $file, $files)]));
@@ -301,9 +313,10 @@ final class View
             'menu' => $this->menu($grid, $prefix),
             'labels' => self::labels(),
             'stylesheets' => $stylesheets,
+            // The teleport links' style and script on every page, whatever it shows: a link can be anywhere (a block, the menu, a text)
             'assets' => array_map(
                 fn(array $files): array => array_map(fn(string $file): string => "$prefix/assets/$file", $files),
-                $this->files,
+                $this->pageFiles(),
             ),
             'logo_url' => $logo,
             // The logo of the grid on its splash page, where a viewer shows no top bar: when the grid chooses it
