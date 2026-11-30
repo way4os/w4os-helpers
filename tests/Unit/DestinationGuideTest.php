@@ -545,3 +545,19 @@ describe('a block with nothing to show', function () {
             ->and($view->block('popular_places', $grid, ['client' => 'browser', 'level' => 'h2']))->toBe('');
     });
 });
+
+describe('the destination guide without the hypergrid', function () {
+    test('include_hypergrid off: this grid\'s destinations alone, a category without any left out', function () {
+        $dir = sys_get_temp_dir() . '/helpers-guide-local-' . getmypid();
+        is_dir($dir) || mkdir($dir, 0o755, true);
+        file_put_contents("$dir/Robust.ini", "[GridInfoService]\ngridname = \"Example\"\ngridnick = \"example\"\nlogin = \"http://example.org:8002/\"\n");
+        file_put_contents("$dir/guide.txt", "Visit\nHome|Welcome/128/128/25\nFar beach|far.example.net:8002/Far/10/20/30\nAway\nFar hill|far.example.net:8002/Far/128/128/25\n");
+        file_put_contents("$dir/Helpers.ini", "[Helpers]\nGuideSource = \"$dir/guide.txt\"\n");
+        $grid = Grid::at((new W4OS\Engine\Testing\Machine())->environment, $dir);
+        $names = fn (array $args) => array_column(Blocks::data('destination_guide', $grid, $args)['items'], 'name');
+
+        expect($names([]))->toBe(['Visit', 'Away'])
+            ->and($names(['include_hypergrid' => '0']))->toBe(['Home'])
+            ->and($names(['include_hypergrid' => '1']))->toBe(['Visit', 'Away']);
+    });
+});

@@ -14,7 +14,7 @@ use W4OS\Helpers\I18n;
  * it where it is shown (Links::to(): the engine's AUTO), a region named alone being one of the grid. One category is the guide itself. The
  * engine finds the pictures (Grid::guide()), the image of a title where there is none; the block shows them. A destination's card
  * does not say where it is: its picture takes the room. A category opens on the page of the guide (`guide_page`, the site's: the
- * block may be on another page, the home), else on the page shown.
+ * block may be on another page, the home), else on the page shown. `include_hypergrid` off: this grid's destinations alone.
  */
 final class DestinationGuideBlock implements Block
 {
@@ -23,7 +23,10 @@ final class DestinationGuideBlock implements Block
         // The sections of the guide with their pictures, the engine's to find (Grid::guide())
         $data = ['title' => I18n::text('Destinations Guide')];
         try {
-            $sections = $grid->guide();
+            // The hypergrid destinations left out when asked (include_hypergrid off): a block on the splash page, where they do not work
+            $hypergrid = $args['include_hypergrid'] ?? true;
+            $hypergrid = is_bool($hypergrid) ? $hypergrid : !in_array(strtolower(trim((string) $hypergrid)), ['false', '0', 'no', 'off'], true);
+            $sections = $grid->guide(local: !$hypergrid);
         } catch (\W4OS\Engine\Exceptions\ChannelUnavailable $e) {
             Blocks::unreachable($e);
 
