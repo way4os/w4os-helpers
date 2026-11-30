@@ -1,5 +1,6 @@
 <?php
 
+use W4OS\Helpers\Block\SearchBlock;
 use W4OS\Engine\Data\Connections;
 use W4OS\Engine\Data\OSPDO;
 use W4OS\Helpers\Block\Blocks;
@@ -63,6 +64,30 @@ describe('The links of a search a site shows', function () {
         expect($data['action'])->toBe('https://site.example.org/fr/search/people/')
             ->and(array_column($data['topics'], 'url'))->toContain('https://site.example.org/fr/search/people/?q=la', 'https://site.example.org/fr/search/places/?q=la')
             ->and($data['results'][0]['profilePage'])->toBe('https://site.example.org/fr/profile/Ada.Lovelace');
+    });
+
+    test('put the topic where the site says ({topic}), its query kept on every link and carried by the form', function () {
+        $args = ['q' => 'la', 'topic' => 'people', 'level' => 'h1', 'search_url' => 'https://site.example.org/?page_id=12&topic={topic}'];
+        $data = Blocks::data('search', people_grid(), $args);
+        $html = (new W4OS\Helpers\View\View(dirname(__DIR__, 2) . '/templates'))->block('search', people_grid(), $args);
+
+        expect($data['action'])->toBe('https://site.example.org/?page_id=12&topic=people')
+            ->and($data['hidden'])->toBe(['page_id' => '12', 'topic' => 'people'])
+            ->and(array_column($data['topics'], 'url'))->toContain('https://site.example.org/?page_id=12&topic=places&q=la')
+            // A form sent by GET drops the query of its action: the form carries it
+            ->and($html)->toContain('<input type="hidden" name="page_id" value="12">', '<input type="hidden" name="topic" value="people">')
+            // The links of its list (a result, a sort, a page) keep it too
+            ->and($html)->toContain('page_id=12&amp;topic=people&amp;q=la')
+            ->and(SearchBlock::PARAMETERS)->toContain('topic')
+            // Without {topic}: in the path, as before
+            ->and(Blocks::data('search', people_grid(), ['topic' => 'people', 'level' => 'h1', 'search_url' => '/fr/search'])['hidden'])->toBe([]);
+    });
+
+    test('keep the page of the site on the days of the events, before and after', function () {
+        $data = Blocks::data('search', people_grid(), ['topic' => 'events', 'level' => 'h1', 'when' => 'day', 'go' => 1, 'search_url' => '/?page_id=12&topic={topic}']);
+        $when = array_values(array_filter($data['fields'], fn(array $field): bool => $field['type'] === 'when'))[0];
+
+        expect($when['next_url'])->toStartWith('?page_id=12&topic=events&');
     });
 
     test('are the grid\'s without an address of the site, or with one that is not a page', function () {

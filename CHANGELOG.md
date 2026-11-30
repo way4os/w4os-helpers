@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- new (search): the address of a site says where the topic goes ({topic}), its query kept on every link and in the form
 - update (pages): the style of what w4os-views draws on every page, for its client; a profile styled by it
 - fix (pages): the teleport links' style and script on every page of the helpers, whatever it shows
 - new (site): what a site asks of the helpers it bundles: whether an address is theirs, a block made here (Embedded::serves(), answers(), block(), rendered())

@@ -46,8 +46,11 @@ final class SearchBlock implements Block
         'classifieds' => Classified::class,
     ];
 
-    /** What a search asks, in the address of its page: a site gives each of them to the block (rating is a list). */
-    public const PARAMETERS = ['q', 'category', 'rating', 'type', 'price', 'area', 'when', 'day', 'date', 'go', 'sort', 'page', 'id'];
+    /**
+     * What a search asks, in the address of its page: a site gives each of them to the block (rating is a list); `topic` too where
+     * its address says where the topic goes (`{topic}` in its query, address()).
+     */
+    public const PARAMETERS = ['q', 'category', 'rating', 'type', 'price', 'area', 'when', 'day', 'date', 'go', 'sort', 'page', 'id', 'topic'];
 
     /** The ratings, and the ones asked when a form has not been sent yet (as the viewers: general and moderate). */
     public const RATINGS = ['general', 'moderate', 'adult'];
@@ -80,6 +83,9 @@ final class SearchBlock implements Block
         // The events of a day: never before the first one to come (a date before it is that one)
         $asked['first'] = $topic === 'events' ? self::firstDay($grid) : 0;
         $asked['day'] = max($asked['day'], $asked['first']);
+        // Its address, and its query kept on every link of the block (the page of a site, the topic)
+        [$action, $kept] = self::address($grid, $args, $topic);
+        $asked['kept'] = $kept;
         // On a page of its own (a level, or a kind in its address) it shows results; embedded in another page it is the form alone,
         // until it is used
         $embedded = !isset($args['level']) && !isset($args['topic']) && !$asked['sent'];
@@ -87,7 +93,7 @@ final class SearchBlock implements Block
         [$ready, $note] = self::ready($topic, $asked, $texts);
         $page = max(1, (int) ($args['page'] ?? 1));
         // The search kept on every link of its list (its sorts, its pages, the results it selects)
-        $query = self::query($asked) + array_filter(['sort' => (string) ($args['sort'] ?? ''), 'page' => $page > 1 ? $page : null, 'id' => (string) ($args['id'] ?? '')]);
+        $query = $kept + self::query($asked) + array_filter(['sort' => (string) ($args['sort'] ?? ''), 'page' => $page > 1 ? $page : null, 'id' => (string) ($args['id'] ?? '')]);
         $type = self::MODELS[$topic]::type();
         $list = self::contract()->listOf($type) ?? [];
         $view = null;
@@ -120,12 +126,14 @@ final class SearchBlock implements Block
             'title' => \W4OS\Helpers\View\View::blockTitle('search', I18n::current()),
             'form' => true,
             'embedded' => $embedded,
-            'action' => self::page($grid, $args) . "/$topic/",
+            'action' => $action,
+            // What the form carries of the query of its address: a form sent by GET drops it
+            'hidden' => $kept,
             'topic' => $topic,
             'q' => $asked['q'],
             'topics' => array_map(
                 // The words go with the kind chosen: they are the same search, asked another way
-                fn(string $kind): array => ['topic' => $kind, 'title' => $texts["web_search_$kind"], 'url' => self::page($grid, $args) . "/$kind/" . ($asked['q'] === '' ? '' : '?q=' . rawurlencode($asked['q'])), 'current' => $kind === $topic],
+                fn(string $kind): array => ['topic' => $kind, 'title' => $texts["web_search_$kind"], 'url' => ($url = self::address($grid, $args, $kind)[0]) . ($asked['q'] === '' ? '' : (str_contains($url, '?') ? '&' : '?') . 'q=' . rawurlencode($asked['q'])), 'current' => $kind === $topic],
                 $topics,
             ),
             'fields' => self::fields($topic, $asked, $texts, (string) ($config?->find('LoginService', 'Currency') ?: 'L$')),
@@ -305,7 +313,7 @@ final class SearchBlock implements Block
     /** The query of the search of events on another day, what else it asks kept. */
     private static function dayUrl(array $asked, int $day): string
     {
-        return '?' . http_build_query(array_filter([
+        return '?' . http_build_query((array) ($asked['kept'] ?? []) + array_filter([
             'q' => $asked['q'],
             'category' => $asked['category'] ?: null,
             'rating' => $asked['ratings'],
@@ -313,6 +321,21 @@ final class SearchBlock implements Block
             'day' => $day,
             'go' => 1,
         ], static fn($value): bool => $value !== null && $value !== '' && $value !== []));
+    }
+
+    /**
+     * The address of the search of a topic, and its query: the page of the search with the topic where the site says
+     * (`https://example.org/?page_id=12&topic={topic}`), else after it (`<page>/<topic>/`).
+     *
+     * @return array{0: string, 1: array<string,string>}
+     */
+    private static function address(Grid $grid, array $args, string $topic): array
+    {
+        $page = self::page($grid, $args);
+        $url = preg_match('/\{topic\}|%7Btopic%7D/i', $page) === 1 ? (string) preg_replace('/\{topic\}|%7Btopic%7D/i', rawurlencode($topic), $page) : "$page/$topic/";
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $kept);
+
+        return [$url, array_map('strval', array_filter($kept, 'is_scalar'))];
     }
 
     /** The page of the search: the one of the site that shows it (its language), else the one of the grid. */
