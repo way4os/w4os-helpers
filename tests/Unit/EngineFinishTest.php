@@ -61,12 +61,4 @@ describe('What waits for the answer', function () {
 
         expect(search_tasks_runs($grid)['search-parse'])->not->toBeNull();
     });
-
-    test('a site runs the tasks that are due on its own schedule (its cron), without a visit of the helpers', function () {
-        $grid = search_tasks_grid();
-
-        W4OS\Helpers\Embedded::tasks($grid);
-
-        expect(search_tasks_runs($grid)['search-parse'])->not->toBeNull();
-    });
 });

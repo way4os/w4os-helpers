@@ -54,18 +54,6 @@ final class Embedded
     }
 
     /**
-     * The tasks of a grid that are due (its search: the snapshots of the regions read, their traffic; its events, its guide, its
-     * health), for a site to run on its own schedule (its cron): the helpers run them after they answer, but a site may have no
-     * visit of theirs for long. The scheduler decides what is due.
-     *
-     *     add_action('w4os_tasks', fn () => Embedded::tasks($grid));
-     */
-    public static function tasks(Grid $grid): void
-    {
-        Engine::scheduler($grid)->tick();
-    }
-
-    /**
      * Whether an address of the site is the helpers' (answers()): under the prefix of the helpers the site is set with, when the
      * grid sets a helper there (an address it gives, its config or its running grid; never one of the defaults of the engine).
      */
