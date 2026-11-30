@@ -53,7 +53,7 @@
         </div>
         {% if not viewer %}
             <footer>
-                <span>{{ grid_name }}</span> · <span>{{ labels.powered_by }}</span>
+                <span>{{ grid_name }}</span> <span class="w4os-dot">{{ labels.powered_by }}</span>
             </footer>
         {% endif %}
         {% for js in assets.js %}<script src="{{ js }}"></script>{% endfor %}
