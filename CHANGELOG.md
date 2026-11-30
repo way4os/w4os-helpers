@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- new (search): Embedded::tasks() runs the due tasks of a grid on a site's own schedule (its cron)
 - fix (pages): the dot of the footer drawn by the style, never written between its parts
 - change (pages): a page the grid gives no address of is served nowhere, its menu entry left out (the service inactive)
 - new (guide): the block without the hypergrid destinations (include_hypergrid off)
