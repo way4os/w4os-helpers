@@ -1,0 +1,25 @@
+// Configuration of the w4os map board: put these lines in a notecard named "Configuration" in the prim
+// Keys in any case, with or without underscores (MAP_URL, mapUrl); a line starting with # or // is a comment
+
+// The map block of the helpers of the grid
+MAP_URL = https://speculoos.world/helpers/blocks/map
+
+// The part of the map: from its bottom left corner (ORIGIN) or around its middle (CENTER), coordinates in regions or a region name
+CENTER = Grand Place
+#ORIGIN = 7995,7998
+SIZE = 5x5
+
+// Pixels by region (256 at most, 2048 pixels at most on each side of a texture is wise)
+RESOLUTION = 128
+// A line around each region, a varregion outlined as one
+BORDERS = TRUE
+
+// What a touch on the map does: dialog (Teleport, Map, Cancel), map (the world map at the place), teleport (at once), none
+TELEPORT_METHOD = dialog
+// When the board is on another grid than the map: the address of the grid of the map, host:port
+#GRID_URI = speculoos.world:8002
+
+// The faces the map is on, all of them by default
+#ACTIVE_SIDES = 0
+// Seconds between two loads of the map
+#REFRESH_DELAY = 86400
