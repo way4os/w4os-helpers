@@ -76,8 +76,8 @@ final class Site
         if (preg_match('#^/map/(\d+)/(-?\d+)/(-?\d+)\.jpg$#', $path, $m) === 1) {
             return $this->tile($response, $grid, (int) $m[1], (int) $m[2], (int) $m[3]);
         }
-        // An image of part of the map, on the address of its block (Grid::mapImage())
-        if ($path === '/blocks/map' && in_array(strtolower((string) ($request->getQueryParams()['format'] ?? '')), ['jpg', 'jpeg'], true)) {
+        // Part of the map, on the address of its block: an image (Grid::mapImage()), or its area and regions as text for a script
+        if ($path === '/blocks/map' && in_array(strtolower((string) ($request->getQueryParams()['format'] ?? '')), ['jpg', 'jpeg', 'text'], true)) {
             return $this->mapImage($response, $grid, $request->getQueryParams());
         }
         if (preg_match('#^/blocks/([\w-]+)$#', $path, $m) === 1) {
@@ -293,15 +293,16 @@ final class Site
     }
 
     /**
-     * An image of part of the map as the engine makes it: 400 for a place, a size or a resolution that is none, 404 for a region the
-     * grid does not have or a grid without a map.
+     * Part of the map as the engine makes it, an image or its text (`format=text`): 400 for a place, a size or a resolution that is
+     * none, 404 for a region the grid does not have or a grid without a map.
      *
      * @param array<string,mixed> $area
      */
     private function mapImage(ResponseInterface $response, Grid $grid, array $area): ResponseInterface
     {
+        $text = strtolower((string) ($area['format'] ?? '')) === 'text';
         try {
-            $jpeg = $grid->mapImage($area);
+            $jpeg = $text ? $grid->webMap()->text($area) : $grid->mapImage($area);
         } catch (\W4OS\Engine\Exceptions\NotFound) {
             $jpeg = null;
         } catch (\InvalidArgumentException $error) {
@@ -314,7 +315,7 @@ final class Site
         }
         $response->getBody()->write($jpeg);
 
-        return $response->withHeader('Content-Type', 'image/jpeg')->withHeader('Cache-Control', 'public, max-age=86400');
+        return $response->withHeader('Content-Type', $text ? 'text/plain; charset=utf-8' : 'image/jpeg')->withHeader('Cache-Control', 'public, max-age=86400');
     }
 
     private function asset(ResponseInterface $response, Grid $grid, string $file): ResponseInterface

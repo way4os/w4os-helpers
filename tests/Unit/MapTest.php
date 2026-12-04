@@ -158,7 +158,8 @@ describe('The map of the grid', function () {
             ->and([$picture->getImageWidth(), $picture->getImageHeight()])->toBe([192, 64])
             ->and($ask('format=jpg&size=3x1')->getStatusCode())->toBe(400)
             ->and($ask('format=jpg&center=Atlantis&size=3x1')->getStatusCode())->toBe(404)
-            ->and($ask('format=jpg&center=Plaza&size=3x1', false)->getStatusCode())->toBe(404);
+            ->and($ask('format=jpg&center=Plaza&size=3x1', false)->getStatusCode())->toBe(404)
+            ->and((string) $ask('format=text&origin=Welcome&size=2x1')->getBody())->toBe("area,1000,1000,2,1\nregion,1000,1000,1,1,Welcome\nregion,1001,1000,1,1,Plaza\n");
     });
 });
 
