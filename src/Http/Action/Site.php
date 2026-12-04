@@ -76,6 +76,10 @@ final class Site
         if (preg_match('#^/map/(\d+)/(-?\d+)/(-?\d+)\.jpg$#', $path, $m) === 1) {
             return $this->tile($response, $grid, (int) $m[1], (int) $m[2], (int) $m[3]);
         }
+        // An image of part of the map, on the address of its block (Grid::mapImage())
+        if ($path === '/blocks/map' && in_array(strtolower((string) ($request->getQueryParams()['format'] ?? '')), ['jpg', 'jpeg'], true)) {
+            return $this->mapImage($response, $grid, $request->getQueryParams());
+        }
         if (preg_match('#^/blocks/([\w-]+)$#', $path, $m) === 1) {
             // Where the block is shown: a site gives the class of its visitor (`client`) or its user agent (`agent`), else the one of
             // the request
@@ -280,6 +284,31 @@ final class Site
     private function tile(ResponseInterface $response, Grid $grid, int $zoom, int $x, int $y): ResponseInterface
     {
         $jpeg = $zoom >= 1 && $zoom <= 8 ? $grid->mapTile($zoom, $x, $y) : null;
+        if ($jpeg === null) {
+            return $response->withStatus(404);
+        }
+        $response->getBody()->write($jpeg);
+
+        return $response->withHeader('Content-Type', 'image/jpeg')->withHeader('Cache-Control', 'public, max-age=86400');
+    }
+
+    /**
+     * An image of part of the map as the engine makes it: 400 for a place, a size or a resolution that is none, 404 for a region the
+     * grid does not have or a grid without a map.
+     *
+     * @param array<string,mixed> $area
+     */
+    private function mapImage(ResponseInterface $response, Grid $grid, array $area): ResponseInterface
+    {
+        try {
+            $jpeg = $grid->mapImage($area);
+        } catch (\W4OS\Engine\Exceptions\NotFound) {
+            $jpeg = null;
+        } catch (\InvalidArgumentException $error) {
+            $response->getBody()->write($error->getMessage() . "\n");
+
+            return $response->withStatus(400)->withHeader('Content-Type', 'text/plain; charset=utf-8');
+        }
         if ($jpeg === null) {
             return $response->withStatus(404);
         }

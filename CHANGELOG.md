@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- new (map): an image of part of the map at /blocks/map?format=jpg (origin or center, size, resolution)
 ### 3.0.0-beta.16
 
 - fix (packaging): requires opensim-rest-php 1.1.5, its console answers without the log lines nor the scrollback

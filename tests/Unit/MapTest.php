@@ -146,6 +146,20 @@ describe('The map of the grid', function () {
             ->and((string) $tile->getBody())->toStartWith("\xFF\xD8")
             ->and($none->getStatusCode())->toBe(404);
     });
+
+    test('gives an image of part of it on the address of its block, as the engine makes it; a wrong request is refused', function () {
+        $ask = static fn(string $query, bool $map = true) => W4OS\Helpers\App::create(static fn(string $nick) => helpers_map_grid($map))
+            ->handle((new Slim\Psr7\Factory\ServerRequestFactory())->createServerRequest('GET', "/blocks/map?$query"));
+        $image = $ask('format=jpg&center=Plaza&size=3x1&resolution=64');
+        $picture = new Imagick();
+        $picture->readImageBlob((string) $image->getBody());
+
+        expect([$image->getStatusCode(), $image->getHeaderLine('Content-Type')])->toBe([200, 'image/jpeg'])
+            ->and([$picture->getImageWidth(), $picture->getImageHeight()])->toBe([192, 64])
+            ->and($ask('format=jpg&size=3x1')->getStatusCode())->toBe(400)
+            ->and($ask('format=jpg&center=Atlantis&size=3x1')->getStatusCode())->toBe(404)
+            ->and($ask('format=jpg&center=Plaza&size=3x1', false)->getStatusCode())->toBe(404);
+    });
 });
 
 afterEach(fn() => Connections::using(null));
