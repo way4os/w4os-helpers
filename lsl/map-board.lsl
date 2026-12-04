@@ -1,5 +1,5 @@
 // w4os map board
-// Version: 1.0.1
+// Version: 1.0.2
 //
 // A part of the map of the grid on the faces of a prim, as the helpers give it (blocks/map?format=jpg), and a touch on the map
 // takes the avatar to the place touched, as the teleport method says: a carpet of the map, an orientation stele.
@@ -134,12 +134,14 @@ teleportMap(string region, vector landing)
     llMapDestination(destination(region), landing, ZERO_VECTOR);
 }
 
-// A link to the place on the world map, for the avatar to click in the chat: what the Map button of the dialog gives
+// A link to the place on the world map, sent to the avatar alone as an instant message (shown even with the chat closed): what
+// the Map button of the dialog gives
 mapLink(key avatar, string region, vector landing)
 {
     string place = llEscapeURL(region) + "/" + (string)llRound(landing.x) + "/" + (string)llRound(landing.y) + "/" + (string)llRound(landing.z);
-    if (gridURI != "") llRegionSayTo(avatar, 0, "hop://" + gridURI + "/" + place);
-    else llRegionSayTo(avatar, 0, "secondlife:///app/worldmap/" + place);
+    string link = "secondlife:///app/worldmap/" + place;
+    if (gridURI != "") link = "hop://" + gridURI + "/" + place;
+    llInstantMessage(avatar, region + " on the map: " + link);
 }
 
 default

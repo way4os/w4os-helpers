@@ -14,7 +14,7 @@ RESOLUTION = 128
 // A line around each region, a varregion outlined as one
 BORDERS = TRUE
 
-// What a touch on the map does: dialog (Teleport, Map: a link to the place on the world map in the chat, Cancel),
+// What a touch on the map does: dialog (Teleport, Map: a link to the place on the world map in an instant message, Cancel),
 // map (the world map at the place), teleport (at once), none
 TELEPORT_METHOD = dialog
 // When the board is on another grid than the map: the address of the grid of the map, host:port
