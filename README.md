@@ -116,3 +116,9 @@ The helpers read their settings from the grid config files, by default `/etc/ope
 
 **Databases.** Each query uses the database of its service: the connection string (.NET format) of the section of the service when it has one, else `[DatabaseService]`.
 
+
+## Branches
+
+- `master`: the latest release, the same as its tag (3.x, pre-releases included)
+- `charm-dev`: the development of the next release
+- `2.x`: the 2.x versions (last release 2.5.0), no longer maintained
